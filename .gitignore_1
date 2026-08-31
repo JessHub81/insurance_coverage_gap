@@ -1,0 +1,12 @@
+# Raw survey data — public but too large to version (~440k rows).
+# See DATA.md for how to obtain it.
+brfss2021.csv
+*.xpt
+
+# Quarto / R build artifacts
+/.quarto/
+*_files/
+analysis.html
+.Rproj.user/
+.Rhistory
+.RData
