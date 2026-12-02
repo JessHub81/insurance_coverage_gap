@@ -13,18 +13,14 @@ editor: visual
 
 ## Overview
 
-This analysis uses the CDC's 2021 Behavioral Risk Factor Surveillance
-System (BRFSS) survey (see `DATA.md` for the public data source) to ask
-a simple question with a not-so-simple answer: **who goes without
-health insurance, and does income explain it as well as we usually
-assume?**
+This analysis uses the CDC's 2021 Behavioral Risk Factor Surveillance System (BRFSS) survey (see `DATA.md` for the public data source) to ask a simple question with a not-so-simple answer: **who goes without health insurance, and does income explain it as well as we usually assume?**
 
-The response variable is primary insurance status (`PRIMINSR`).
-The predictors are employment status (`EMPLOY1`), income relative to
-the median (`INCOME3`), and education level (`EDUCA`).
+The response variable is primary insurance status (`PRIMINSR`). The predictors are employment status (`EMPLOY1`), income relative to the median (`INCOME3`), and education level (`EDUCA`).
 
 ```{r setup}
 #| message: false
+#getwd()
+
 library(tidyverse)
 library(scales)
 
@@ -34,8 +30,7 @@ brfss <- read_csv("brfss2021.csv", show_col_types = FALSE)
 
 ## Preparing the data
 
-I pulled four variables into a working data frame: primary insurance
-status, income bracket, employment status, and education level.
+I pulled four variables into a working data frame: primary insurance status, income bracket, employment status, and education level.
 
 ```{r select-vars}
 coverage_df <- brfss |>
@@ -43,12 +38,7 @@ coverage_df <- brfss |>
   as.data.frame()
 ```
 
-**Handling missing and non-substantive responses.** For `PRIMINSR`,
-a non-response most plausibly indicates the respondent has no coverage
-to report, so I recoded missing values to the survey's existing "no
-coverage" code (88) rather than dropping them outright. For the three
-predictors, missingness was low (under 2% of rows for each), so those
-rows were dropped rather than imputed.
+**Handling missing and non-substantive responses.** For `PRIMINSR`, a non-response most plausibly indicates the respondent has no coverage to report, so I recoded missing values to the survey's existing "no coverage" code (88) rather than dropping them outright. For the three predictors, missingness was low (under 2% of rows for each), so those rows were dropped rather than imputed.
 
 ```{r clean-missing}
 coverage_df <- coverage_df |>
@@ -56,12 +46,7 @@ coverage_df <- coverage_df |>
   filter(!is.na(INCOME3), !is.na(EMPLOY1), !is.na(EDUCA))
 ```
 
-**Removing non-answers.** "Refused" and "don't know" responses can't be
-placed on any of these scales without distorting the analysis, so they
-were excluded. Refused responses accounted for about 12% of the
-remaining rows and "don't know" income responses for a further 2,716 —
-worth naming explicitly, since dropping over a tenth of the sample is a
-real analytical choice, not a rounding error.
+**Removing non-answers.** "Refused" and "don't know" responses can't be placed on any of these scales without distorting the analysis, so they were excluded. Refused responses accounted for about 12% of the remaining rows and "don't know" income responses for a further 2,716 — worth naming explicitly, since dropping over a tenth of the sample is a real analytical choice, not a rounding error.
 
 ```{r clean-nonanswers}
 coverage_df <- coverage_df |>
@@ -73,8 +58,7 @@ coverage_df <- coverage_df |>
 nrow(coverage_df)
 ```
 
-**Labeling factor levels** so charts and model output are readable
-without cross-referencing a codebook.
+**Labeling factor levels** so charts and model output are readable without cross-referencing a codebook.
 
 ```{r factor-labels}
 coverage_df <- coverage_df |>
@@ -100,17 +84,7 @@ coverage_df <- coverage_df |>
   )
 ```
 
-**Consolidating small categories.** A handful of insurance and
-education levels each represented well under 1% of respondents. Rather
-than drop them (and lose real information about vulnerable subgroups),
-I folded them into the closest substantive category: Medigap into
-Private (it's privately purchased supplemental coverage), CHIP into
-Medicaid (they're closely paired programs), and Indian Health Service
-into Other Government. Education's smallest categories ("No School"
-and "Elementary") were combined into "Less than HS." I also collapsed
-employment into four analytically distinct groups, since the original
-eight levels mix very different situations under a flat "not employed"
-label:
+**Consolidating small categories.** A handful of insurance and education levels each represented well under 1% of respondents. Rather than drop them (and lose real information about vulnerable subgroups), I folded them into the closest substantive category: Medigap into Private (it's privately purchased supplemental coverage), CHIP into Medicaid (they're closely paired programs), and Indian Health Service into Other Government. Education's smallest categories ("No School" and "Elementary") were combined into "Less than HS." I also collapsed employment into four analytically distinct groups, since the original eight levels mix very different situations under a flat "not employed" label:
 
 ```{r consolidate}
 coverage_df <- coverage_df |>
@@ -143,16 +117,11 @@ coverage_df <- coverage_df |>
   )
 ```
 
-I chose to consolidate rather than delete outlying categories going
-into the modeling stage: dropping them would bias the sample against
-exactly the vulnerable subgroups this analysis is trying to
-understand.
+I chose to consolidate rather than delete outlying categories going into the modeling stage: dropping them would bias the sample against exactly the vulnerable subgroups this analysis is trying to understand.
 
 ## Exploring the data
 
-Three charts carry the weight of the story here: what coverage looks
-like overall, how it splits by employment, and how it splits by
-income.
+Three charts carry the weight of the story here: what coverage looks like overall, how it splits by employment, and how it splits by income.
 
 ```{r eda-insurance-overall}
 #| fig-width: 8
@@ -167,11 +136,7 @@ ggplot(coverage_df, aes(x = fct_infreq(PRIMINSR))) +
   theme(axis.text.x = element_text(angle = 45, hjust = 1))
 ```
 
-Coverage is dominated by two sources — employer-sponsored plans and
-Medicare — which together tell you most respondents are either working
-full-time with benefits or old enough to qualify for Medicare. "No
-Coverage" is the fifth-largest category at 5.3%, ahead of several
-named insurance types.
+Coverage is dominated by two sources — employer-sponsored plans and Medicare — which together tell you most respondents are either working full-time with benefits or old enough to qualify for Medicare. "No Coverage" is the fifth-largest category at 5.3%, ahead of several named insurance types.
 
 ```{r eda-insurance-by-employment}
 #| fig-width: 8
@@ -193,10 +158,7 @@ ggplot(coverage_df, aes(x = EMPLOY1, fill = factor(PRIMINSR, levels = insurance_
   theme(axis.text.x = element_text(angle = 45, hjust = 1))
 ```
 
-The orange "No Coverage" band is smallest for the employed and largest
-for people out of work less than a year — which foreshadows the
-modeling result below: employment *type* drives coverage more than a
-simple employed/unemployed split would suggest.
+The orange "No Coverage" band is smallest for the employed and largest for people out of work less than a year — which foreshadows the modeling result below: employment *type* drives coverage more than a simple employed/unemployed split would suggest.
 
 ```{r eda-insurance-by-income}
 #| fig-width: 8
@@ -220,17 +182,11 @@ ggplot(coverage_df, aes(x = INCOME3, fill = insurance_group)) +
   theme(axis.text.x = element_text(angle = 45, hjust = 1))
 ```
 
-Public coverage falls from roughly 75% of the lowest income bracket to
-about 17% of the highest, while employer/private coverage rises from
-~15% to ~80% across the same range — the inverse relationship you'd
-expect. But "No Coverage" doesn't disappear at the bottom of the income
-scale the way a purely income-driven story would predict, which is the
-thread the regression models pick up next.
+Public coverage falls from roughly 75% of the lowest income bracket to about 17% of the highest, while employer/private coverage rises from \~15% to \~80% across the same range — the inverse relationship you'd expect. But "No Coverage" doesn't disappear at the bottom of the income scale the way a purely income-driven story would predict, which is the thread the regression models pick up next.
 
 ## Association strength
 
-Before modeling, a quick check of how strongly insurance status relates
-to income versus employment, using Cramér's V:
+Before modeling, a quick check of how strongly insurance status relates to income versus employment, using Cramér's V:
 
 ```{r cramers-v}
 cramers_v <- function(x, y) {
@@ -250,24 +206,18 @@ tibble(
 )
 ```
 
-Employment status associates with insurance status more strongly than
-income does (`r round(v_employ, 2)` vs. `r round(v_income, 2)`) — a first
-hint that the regression models confirm more precisely below.
+Employment status associates with insurance status more strongly than income does (`r sprintf("%.2f", v_employ)` vs. `r sprintf("%.2f", v_income)`) — a first hint that the regression models confirm more precisely below.
 
 ## Modeling who goes uninsured
 
-Three logistic regressions, each adding a layer, predicting the
-probability of having no coverage at all:
+Three logistic regressions, each adding a layer, predicting the probability of having no coverage at all:
 
 ```{r model-1}
 model_employment <- glm(uninsured ~ employment_group, data = coverage_df, family = binomial)
 summary(model_employment)
 ```
 
-Employment status alone: unemployed respondents have roughly 3x the
-odds of being uninsured compared to employed respondents; permanently
-unemployed respondents (retirees, people unable to work) have about
-80% *lower* odds, reflecting Medicare and disability program coverage.
+Employment status alone: unemployed respondents have roughly 3x the odds of being uninsured compared to employed respondents; permanently unemployed respondents (retirees, people unable to work) have about 80% *lower* odds, reflecting Medicare and disability program coverage.
 
 ```{r model-2}
 model_employment_income <- glm(
@@ -277,10 +227,7 @@ model_employment_income <- glm(
 summary(model_employment_income)
 ```
 
-Adding income and its interaction with employment improves the model
-substantially (AIC drops from ~129,600 to ~124,000). The interaction is
-the important part: income matters *within* each employment group, but
-employment group sets the baseline risk far more than income does.
+Adding income and its interaction with employment improves the model substantially (AIC drops from \~129,600 to \~124,000). The interaction is the important part: income matters *within* each employment group, but employment group sets the baseline risk far more than income does.
 
 ```{r model-3}
 model_income_education <- glm(
@@ -290,21 +237,21 @@ model_income_education <- glm(
 summary(model_income_education)
 ```
 
-Income and education together also predict uninsurance well, and
-confirm the same inverse pattern seen in the charts: each step down in
-education roughly doubles the odds of being uninsured relative to a
-high school graduate, even controlling for income.
+Income and education together also predict uninsurance well, and confirm the same inverse pattern seen in the charts: each step down in education roughly doubles the odds of being uninsured relative to a high school graduate, even controlling for income.
 
 ```{r model-comparison}
+v_income <- cramers_v(coverage_df$PRIMINSR, coverage_df$INCOME3)
+v_employ <- cramers_v(coverage_df$PRIMINSR, coverage_df$EMPLOY1)
+
 tibble(
-  model = c("Employment only", "Employment x Income", "Income + Education"),
-  AIC = c(AIC(model_employment), AIC(model_employment_income), AIC(model_income_education))
-) |> arrange(AIC)
+  comparison = c("Insurance x Income", "Insurance x Employment"),
+  cramers_v = c(v_income, v_employ)
+)
 ```
 
-**Employment × Income is the best-fitting model** — lowest AIC, largest
-reduction in deviance from the null model — and it's the model used for
-the predictions below.
+**Employment × Income is the best-fitting model** — lowest AIC, largest reduction in deviance from the null model — and it's the model used for the predictions below.
+
+Employment status associates with insurance status more strongly than income does (`r round(v_employ, 2)` vs. `r round(v_income, 2)`) — a first hint that the regression models confirm more precisely below.
 
 ## What the model predicts for real people
 
@@ -327,22 +274,12 @@ new_people |>
   ))
 ```
 
-The highest-risk profile in this table — unemployed, below-median
-income — sits near a 1-in-5 chance of having no insurance at all. The
-lowest-risk profile — permanently unemployed (retired or unable to
-work) — is protected almost entirely by program eligibility rather than
-personal income.
+The highest-risk profile in this table — unemployed, below-median income — sits near a 1-in-5 chance of having no insurance at all. The lowest-risk profile — permanently unemployed (retired or unable to work) — is protected almost entirely by program eligibility rather than personal income.
 
 ## Limitations
 
-- Income is collapsed to an above/below-median split; the lowest
-  brackets likely hide sharper internal differences.
-- Employment categories are broad — "out of work under a year" and
-  "out of work over a year" aren't distinguished in the final model.
-- No state, race, or age controls, all of which plausibly affect both
-  employment and insurance access.
-- 2021 data reflects the immediate aftermath of COVID-era labor market
-  disruption and may not generalize cleanly to a typical year.
-- Predictions are point estimates from `predict()` without confidence
-  intervals; treat the precision of figures like "0.4%" cautiously,
-  especially for smaller subgroups.
+- Income is collapsed to an above/below-median split; the lowest brackets likely hide sharper internal differences.
+- Employment categories are broad — "out of work under a year" and "out of work over a year" aren't distinguished in the final model.
+- No state, race, or age controls, all of which plausibly affect both employment and insurance access.
+- 2021 data reflects the immediate aftermath of COVID-era labor market disruption and may not generalize cleanly to a typical year.
+- Predictions are point estimates from `predict()` without confidence intervals; treat the precision of figures like "0.4%" cautiously, especially for smaller subgroups.
