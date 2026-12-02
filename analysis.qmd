@@ -241,18 +241,18 @@ cramers_v <- function(x, y) {
   round(sqrt(chi2 / (n * (k - 1))), 3)
 }
 
+v_income <- cramers_v(coverage_df$PRIMINSR, coverage_df$INCOME3)
+v_employ <- cramers_v(coverage_df$PRIMINSR, coverage_df$EMPLOY1)
+
 tibble(
   comparison = c("Insurance x Income", "Insurance x Employment"),
-  cramers_v = c(
-    cramers_v(coverage_df$PRIMINSR, coverage_df$INCOME3),
-    cramers_v(coverage_df$PRIMINSR, coverage_df$EMPLOY1)
-  )
+  cramers_v = c(v_income, v_employ)
 )
 ```
 
 Employment status associates with insurance status more strongly than
-income does (0.30 vs. 0.17) — a first hint that the regression models
-confirm more precisely below.
+income does (`r round(v_employ, 2)` vs. `r round(v_income, 2)`) — a first
+hint that the regression models confirm more precisely below.
 
 ## Modeling who goes uninsured
 
