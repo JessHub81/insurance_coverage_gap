@@ -160,6 +160,26 @@ ggplot(coverage_df, aes(x = EMPLOY1, fill = factor(PRIMINSR, levels = insurance_
 
 The orange "No Coverage" band is smallest for the employed and largest for people out of work less than a year — which foreshadows the modeling result below: employment *type* drives coverage more than a simple employed/unemployed split would suggest.
 
+```{r uninsured-by-employment}
+coverage_df |>
+  group_by(employment_group) |>
+  summarise(pct_uninsured = round(mean(uninsured) * 100, 1))
+
+no_own_job <- c("Unemployed", "Flexible Unemployed")
+share_sample <- mean(coverage_df$employment_group %in% no_own_job)
+share_uninsured <- sum(coverage_df$uninsured[coverage_df$employment_group %in% no_own_job]) /
+  sum(coverage_df$uninsured)
+```
+
+Even a job isn't full protection: some employed respondents still had
+no coverage. The sharper gap is among people without a job of their
+own. Unemployed and flexible-unemployed respondents (students,
+stay-at-home parents, and people out of work) make up about
+`r sprintf("%.0f%%", share_sample * 100)` of the sample but
+`r sprintf("%.0f%%", share_uninsured * 100)` of all uninsured
+respondents, more than twice their share.
+```
+
 ```{r eda-insurance-by-income}
 #| fig-width: 8
 #| fig-height: 5
@@ -283,3 +303,5 @@ The highest-risk profile in this table — unemployed, below-median income — s
 - No state, race, or age controls, all of which plausibly affect both employment and insurance access.
 - 2021 data reflects the immediate aftermath of COVID-era labor market disruption and may not generalize cleanly to a typical year.
 - Predictions are point estimates from `predict()` without confidence intervals; treat the precision of figures like "0.4%" cautiously, especially for smaller subgroups.
+- Results are unweighted; BRFSS survey weights were not applied, so
+  figures describe respondents rather than the U.S. population.
